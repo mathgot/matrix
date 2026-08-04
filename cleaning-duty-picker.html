@@ -1,0 +1,939 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>청소 역할 추첨기 - 학급 경영 도구</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --bg: #f6f8fb;
+    --surface: #ffffff;
+    --border: #dfe4ea;
+    --text: #2d3748;
+    --text-sub: #64748b;
+    --primary: #2563eb;
+    --primary-hover: #1d4ed8;
+    --primary-soft: #eff6ff;
+    --danger-soft: #fef2f2;
+    --danger: #dc2626;
+    --success-soft: #f0fdf4;
+    --success: #16a34a;
+    --warning-soft: #fffbeb;
+    --warning: #d97706;
+    --radius: 14px;
+    --shadow: 0 2px 8px rgba(30, 41, 59, 0.08);
+  }
+
+  /* 구역별 색상 팔레트 */
+  .zone-colors {
+    --c1: #2563eb; --c2: #7c3aed; --c3: #059669; --c4: #d97706;
+    --c5: #db2777; --c6: #0891b2; --c7: #ca8a04; --c8: #dc2626;
+  }
+
+  body {
+    font-family: "Segoe UI", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.6;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .container {
+    width: 100%;
+    max-width: 1000px;
+    margin: 0 auto;
+    padding: 0 20px;
+  }
+
+  /* ── 헤더 ─────────────────────────────────────────── */
+  header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 24px 0 20px;
+  }
+
+  .header-inner { display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
+
+  .header-title { font-size: 1.5rem; font-weight: 800; }
+  .header-desc { font-size: 0.92rem; color: var(--text-sub); margin-top: 4px; }
+
+  /* 다른 도구로 이동 링크 */
+  .nav-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 11px 18px;
+    font-size: 0.92rem;
+    font-weight: 700;
+    color: var(--primary);
+    background: var(--primary-soft);
+    border: 1.5px solid var(--primary);
+    border-radius: 10px;
+    text-decoration: none;
+    transition: all 0.2s;
+  }
+
+  .nav-link:hover { background: #dbeafe; box-shadow: 0 4px 10px rgba(37,99,235,0.2); }
+  .nav-link:active { transform: scale(0.98); }
+
+  /* ── 설정 영역 ────────────────────────────────────── */
+  main { flex: 1; padding: 28px 0 48px; }
+
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 24px;
+    box-shadow: var(--shadow);
+  }
+
+  .panel-title {
+    font-size: 1.05rem;
+    font-weight: 800;
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .section-margin { margin-top: 24px; }
+
+  .field label {
+    display: block;
+    font-size: 0.85rem;
+    font-weight: 700;
+    margin-bottom: 6px;
+    color: var(--text-sub);
+  }
+
+  .field input, .field textarea {
+    width: 100%;
+    padding: 12px 14px;
+    font-size: 1rem;
+    font-family: inherit;
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    background: var(--surface);
+    color: var(--text);
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+
+  .field textarea { min-height: 90px; resize: vertical; }
+
+  .field input:focus, .field textarea:focus {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+  }
+
+  .field .hint { font-size: 0.78rem; color: var(--text-sub); margin-top: 5px; }
+
+  /* ── 구역 목록 에디터 ─────────────────────────────── */
+  .zone-list { display: flex; flex-direction: column; gap: 10px; }
+
+  .zone-item {
+    display: grid;
+    grid-template-columns: 1fr 90px 44px;
+    gap: 10px;
+    align-items: center;
+    padding: 10px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+  }
+
+  .zone-item input {
+    width: 100%;
+    padding: 10px 12px;
+    font-size: 0.95rem;
+    font-family: inherit;
+    border: 1.5px solid var(--border);
+    border-radius: 8px;
+    background: var(--surface);
+    color: var(--text);
+    outline: none;
+  }
+
+  .zone-item input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(37,99,235,0.12); }
+
+  .zone-count { position: relative; }
+  .zone-count input { text-align: center; padding-right: 20px; }
+
+  .rm-zone {
+    width: 42px;
+    height: 42px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--surface);
+    color: var(--text-sub);
+    font-size: 1rem;
+    cursor: pointer;
+    display: grid;
+    place-items: center;
+    transition: all 0.2s;
+  }
+
+  .rm-zone:hover { background: var(--danger-soft); color: var(--danger); border-color: #fecaca; }
+
+  .add-zone-btn {
+    width: 100%;
+    margin-top: 10px;
+    padding: 12px;
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: var(--primary);
+    background: var(--primary-soft);
+    border: 1.5px dashed var(--primary);
+    border-radius: 10px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .add-zone-btn:hover { background: #dbeafe; }
+
+  .divider { border: none; border-top: 1px solid var(--border); margin: 18px 0; }
+
+  .actions { display: flex; gap: 12px; flex-wrap: wrap; }
+
+  .btn {
+    flex: 1;
+    min-width: 150px;
+    padding: 14px 20px;
+    font-size: 1.02rem;
+    font-weight: 700;
+    border: none;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: background 0.2s, transform 0.15s, box-shadow 0.2s, opacity 0.2s;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+
+  .btn-primary { background: var(--primary); color: #fff; }
+  .btn-primary:hover { background: var(--primary-hover); box-shadow: 0 6px 16px rgba(37,99,235,0.3); }
+  .btn-primary:active { transform: scale(0.98); }
+
+  .btn-secondary { background: var(--surface); color: var(--text); border: 1.5px solid var(--border); }
+  .btn-secondary:hover { border-color: var(--primary); color: var(--primary); }
+  .btn-secondary:active { transform: scale(0.98); }
+
+  .btn.small { flex: 0; min-width: auto; padding: 10px 16px; font-size: 0.9rem; }
+  .btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none !important; }
+
+  /* ── 알림 ─────────────────────────────────────────── */
+  .alert {
+    display: none;
+    margin-top: 16px;
+    padding: 14px 16px;
+    border-radius: 10px;
+    font-size: 0.95rem;
+    font-weight: 700;
+  }
+
+  .alert.show { display: block; animation: fade-up 0.3s ease; }
+  .alert.error { background: var(--danger-soft); color: var(--danger); border: 1px solid #fecaca; }
+  .alert.info { background: var(--primary-soft); color: var(--primary); border: 1px solid #bfdbfe; }
+  .alert.warning { background: var(--warning-soft); color: var(--warning); border: 1px solid #fde68a; }
+  .alert.success { background: var(--success-soft); color: var(--success); border: 1px solid #bbf7d0; }
+
+  /* ── 추첨 연출 (랜덤 슬롯) ────────────────────────── */
+  .pick-stage { display: none; margin-top: 24px; }
+  .pick-stage.show { display: block; animation: fade-up 0.3s ease; }
+
+  .slot-machine {
+    background: var(--text);
+    border-radius: 14px;
+    padding: 20px;
+    text-align: center;
+    color: #fff;
+  }
+
+  .slot-machine .slot-label { font-size: 0.8rem; opacity: 0.7; font-weight: 700; letter-spacing: 1px; margin-bottom: 12px; }
+  .slot-name {
+    font-size: 1.6rem;
+    font-weight: 800;
+    min-height: 2.4rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+  }
+
+  .slot-name .spinning { animation: blink 0.4s infinite; color: #fbbf24; }
+
+  @keyframes blink {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.3; }
+  }
+
+  .slot-title { font-size: 1.1rem; font-weight: 800; margin-bottom: 2px; display: flex; align-items: center; justify-content: center; gap: 8px; }
+  .slot-sub { font-size: 0.85rem; color: var(--text-sub); }
+
+  /* ── 결과 카드 ────────────────────────────────────── */
+  .result-section { display: none; margin-top: 28px; }
+  .result-section.show { display: block; animation: fade-up 0.5s ease; }
+
+  @keyframes fade-up {
+    from { opacity: 0; transform: translateY(14px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .result-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+  }
+
+  .result-title { font-size: 1.2rem; font-weight: 800; }
+
+  .result-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 16px;
+  }
+
+  .zone-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-left: 6px solid var(--zone-color, var(--primary));
+    border-radius: var(--radius);
+    padding: 16px 18px;
+    box-shadow: var(--shadow);
+    animation: card-in 0.4s ease backwards;
+  }
+
+  @keyframes card-in {
+    from { opacity: 0; transform: translateY(12px) scale(0.98); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+
+  .zone-card-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+
+  .zone-card-title {
+    font-size: 1.05rem;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .zone-badge {
+    font-size: 0.72rem;
+    font-weight: 800;
+    color: #fff;
+    background: var(--zone-color, var(--primary));
+    padding: 2px 10px;
+    border-radius: 999px;
+    letter-spacing: 0.4px;
+    white-space: nowrap;
+  }
+
+  .zone-members { display: flex; flex-direction: column; gap: 6px; }
+
+  .member-chip {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 12px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+  }
+
+  .member-chip .m-num {
+    flex-shrink: 0;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: var(--zone-color, var(--primary));
+    color: #fff;
+    font-size: 0.72rem;
+    font-weight: 800;
+    display: grid;
+    place-items: center;
+  }
+
+  .member-chip .m-name { font-size: 0.95rem; font-weight: 700; }
+
+  .stay-list {
+    margin-top: 20px;
+    padding: 16px;
+    background: var(--warning-soft);
+    border: 1px solid #fde68a;
+    border-radius: 12px;
+  }
+
+  .stay-list .stay-title { font-weight: 800; color: var(--warning); font-size: 0.9rem; margin-bottom: 6px; }
+  .stay-list .stay-items { display: flex; flex-wrap: wrap; gap: 6px; }
+
+  .stay-chip {
+    background: #fff;
+    border: 1px solid #fde68a;
+    color: var(--warning);
+    font-size: 0.85rem;
+    font-weight: 700;
+    padding: 4px 12px;
+    border-radius: 999px;
+  }
+
+  .summary-bar {
+    margin-top: 18px;
+    padding: 14px 16px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: var(--text-sub);
+    text-align: center;
+  }
+
+  footer {
+    text-align: center;
+    padding: 18px;
+    color: var(--text-sub);
+    font-size: 0.83rem;
+    border-top: 1px solid var(--border);
+    background: var(--surface);
+  }
+
+  /* ── 토스트 ───────────────────────────────────────── */
+  .toast {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%) translateY(80px);
+    background: #111827;
+    color: #fff;
+    padding: 12px 22px;
+    border-radius: 999px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.3);
+    opacity: 0;
+    transition: all 0.3s ease;
+    z-index: 300;
+    pointer-events: none;
+  }
+
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* ── 인쇄 ─────────────────────────────────────────── */
+  @media print {
+    body { background: #fff; }
+    header, .panel, .pick-stage, .result-head .btn, footer, .toast { display: none !important; }
+    main { padding: 0; }
+    .result-section { display: block !important; margin-top: 0; }
+    .zone-card { break-inside: avoid; box-shadow: none; }
+  }
+
+  /* ── 반응형 ───────────────────────────────────────── */
+  @media (max-width: 640px) {
+    .zone-item { grid-template-columns: 1fr 80px 42px; }
+    .result-grid { grid-template-columns: 1fr; }
+    .btn { min-width: 100%; }
+    .slot-name { font-size: 1.25rem; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ── 헤더 ─────────────────────────────────────────── -->
+<header>
+  <div class="container header-inner">
+    <div>
+      <h1 class="header-title">🧹 청소 역할 추첨기</h1>
+      <p class="header-desc">우리 반을 깨끗하게! 청소 구역과 담당 친구를 공정하게 무작위로 뽑아보세요.</p>
+    </div>
+    <a class="nav-link" href="seat-assignment-tool.html">🪑 자리 배치 도우미로 이동</a>
+  </div>
+</header>
+
+<main>
+  <div class="container">
+
+    <!-- ── 설정 영역 ─────────────────────────────────── -->
+    <section class="panel" aria-label="청소 역할 설정">
+      <div class="panel-title">⚙️ 청소 구역과 담당 인원 설정</div>
+
+      <div class="field">
+        <label for="zoneList">청소 구역/역할 목록</label>
+        <div class="zone-list" id="zoneList"></div>
+        <button class="add-zone-btn" id="addZoneBtn" type="button">＋ 청소 구역 추가</button>
+      </div>
+
+      <hr class="divider">
+
+      <div class="field">
+        <label for="studentNames">청소 담당 학생 (번호 또는 이름)</label>
+        <textarea id="studentNames" placeholder="학생 번호나 이름을 쉼표(,) 또는 줄바꿈으로 구분해 입력하세요.&#10;예: 1, 2, 3, 4, 5, 6, 7, 8&#10;또는&#10;김민준, 이서연, 박지훈, 최수진"></textarea>
+        <p class="hint">쉼표(,)나 줄바꿈으로 구분합니다. 입력하지 않으면 1번부터 자동으로 채워집니다.</p>
+      </div>
+
+      <hr class="divider">
+
+      <div class="actions">
+        <button class="btn btn-primary" id="pickBtn">🎲 역할 추첨하기</button>
+        <button class="btn btn-secondary" id="resetBtn">초기화</button>
+        <button class="btn btn-secondary" id="copyBtn">📋 결과 복사</button>
+      </div>
+
+      <div class="alert" id="alertBox" role="alert"></div>
+    </section>
+
+    <!-- ── 추첨 연출 (랜덤 슬롯) ─────────────────────── -->
+    <section class="pick-stage" id="pickStage" aria-live="polite">
+      <div class="slot-machine">
+        <div class="slot-label">🎰 역할 추첨 중...</div>
+        <div class="slot-title" id="slotTitle">-</div>
+        <div class="slot-name" id="slotName">-</div>
+      </div>
+    </section>
+
+    <!-- ── 결과표 ─────────────────────────────────────── -->
+    <section class="result-section" id="resultSection" aria-label="청소 역할 결과">
+      <div class="result-head">
+        <h2 class="result-title">🧹 구역별 담당 학생 결과표</h2>
+        <button class="btn btn-secondary small" id="printBtn" type="button">🖨️ 인쇄</button>
+      </div>
+      <div class="result-grid" id="resultGrid"></div>
+      <div class="stay-list" id="stayList" style="display:none;"></div>
+      <div class="summary-bar" id="summaryBar"></div>
+    </section>
+  </div>
+</main>
+
+<footer>우리 반 청소 다짐! 🧹 청소 역할 추첨기 · 설정값은 이 브라우저에 자동 저장돼요</footer>
+
+<!-- 토스트 -->
+<div class="toast" id="toast"></div>
+
+<script>
+  // ── localStorage 키 ─────────────────────────────────
+  const STORAGE_KEY = "cleaning-duty-picker";
+
+  // 기본 구역 (첫 실행 시)
+  const DEFAULT_ZONES = [
+    { name: "칠판 청소", count: 1 },
+    { name: "바닥 쓸기", count: 2 },
+    { name: "바닥 닦기", count: 2 },
+    { name: "분리수거", count: 1 },
+    { name: "책상·걸상 정리", count: 2 }
+  ];
+
+  const ZONE_COLORS = ["#2563eb", "#7c3aed", "#059669", "#d97706", "#db2777", "#0891b2", "#ca8a04", "#dc2626"];
+
+  // ── DOM ─────────────────────────────────────────────
+  const zoneListEl = document.getElementById("zoneList");
+  const addZoneBtn = document.getElementById("addZoneBtn");
+  const studentNamesArea = document.getElementById("studentNames");
+  const pickBtn = document.getElementById("pickBtn");
+  const resetBtn = document.getElementById("resetBtn");
+  const copyBtn = document.getElementById("copyBtn");
+  const printBtn = document.getElementById("printBtn");
+  const alertBox = document.getElementById("alertBox");
+  const pickStage = document.getElementById("pickStage");
+  const slotTitle = document.getElementById("slotTitle");
+  const slotName = document.getElementById("slotName");
+  const resultSection = document.getElementById("resultSection");
+  const resultGrid = document.getElementById("resultGrid");
+  const stayList = document.getElementById("stayList");
+  const summaryBar = document.getElementById("summaryBar");
+
+  // ── 상태 ────────────────────────────────────────────
+  let zones = [];
+  let finalResult = null;
+
+  // ── 저장 / 불러오기 ─────────────────────────────────
+  function saveState() {
+    const state = {
+      zones: zones,
+      students: studentNamesArea.value
+    };
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+  }
+
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return;
+      const state = JSON.parse(raw);
+      if (Array.isArray(state.zones) && state.zones.length > 0) {
+        zones = state.zones;
+      } else {
+        zones = JSON.parse(JSON.stringify(DEFAULT_ZONES));
+      }
+      if (state.students) studentNamesArea.value = state.students;
+    } catch (e) {
+      zones = JSON.parse(JSON.stringify(DEFAULT_ZONES));
+    }
+    renderZoneEditor();
+  }
+
+  // ── 구역 에디터 렌더링 ──────────────────────────────
+  function renderZoneEditor() {
+    zoneListEl.innerHTML = "";
+    zones.forEach((zone, i) => {
+      const item = document.createElement("div");
+      item.className = "zone-item";
+
+      const nameInput = document.createElement("input");
+      nameInput.type = "text";
+      nameInput.value = zone.name;
+      nameInput.placeholder = "구역 이름 (예: 칠판 청소)";
+      nameInput.setAttribute("aria-label", (i + 1) + "번째 구역 이름");
+      nameInput.addEventListener("input", () => { zone.name = nameInput.value; saveState(); });
+
+      const countWrap = document.createElement("div");
+      countWrap.className = "zone-count";
+      const countInput = document.createElement("input");
+      countInput.type = "number";
+      countInput.min = "1";
+      countInput.max = "10";
+      countInput.value = zone.count;
+      countInput.setAttribute("aria-label", (i + 1) + "번째 구역 필요 인원");
+      countInput.addEventListener("input", () => {
+        let v = parseInt(countInput.value, 10);
+        if (isNaN(v) || v < 1) v = 1;
+        if (v > 10) v = 10;
+        zone.count = v;
+        saveState();
+      });
+
+      // 구역 색상 표시
+      const colorDot = document.createElement("span");
+      colorDot.style.cssText =
+        `width:10px;height:10px;border-radius:50%;background:${ZONE_COLORS[i % ZONE_COLORS.length]};display:inline-block;margin-right:6px;`;
+
+      const rmBtn = document.createElement("button");
+      rmBtn.type = "button";
+      rmBtn.className = "rm-zone";
+      rmBtn.textContent = "✕";
+      rmBtn.setAttribute("aria-label", (i + 1) + "번째 구역 삭제");
+      rmBtn.addEventListener("click", () => {
+        if (zones.length <= 1) {
+          showAlert("warning", "청소 구역은 최소 1개는 필요합니다.");
+          return;
+        }
+        zones.splice(i, 1);
+        renderZoneEditor();
+        saveState();
+      });
+
+      countWrap.appendChild(countInput);
+      item.appendChild(nameInput);
+      item.appendChild(countWrap);
+      item.appendChild(rmBtn);
+      zoneListEl.appendChild(item);
+    });
+  }
+
+  addZoneBtn.addEventListener("click", () => {
+    if (zones.length >= 8) {
+      showAlert("warning", "청소 구역은 최대 8개까지 추가할 수 있습니다.");
+      return;
+    }
+    zones.push({ name: "새 구역", count: 1 });
+    renderZoneEditor();
+    saveState();
+  });
+
+  // ── 알림 / 토스트 ───────────────────────────────────
+  function showAlert(type, msg) {
+    alertBox.className = "alert show " + type;
+    alertBox.textContent = msg;
+  }
+  function hideAlert() { alertBox.className = "alert"; }
+
+  let toastTimer;
+  function showToast(msg) {
+    const toast = document.getElementById("toast");
+    toast.textContent = msg;
+    toast.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toast.classList.remove("show"), 2200);
+  }
+
+  // ── 학생 파싱 ───────────────────────────────────────
+  function parseStudents(raw) {
+    return raw
+      .split(/[,\n]+/)
+      .map(s => s.trim())
+      .filter(s => s.length > 0)
+      .filter((s, i, arr) => arr.indexOf(s) === i);
+  }
+
+  function buildStudentPool() {
+    const names = parseStudents(studentNamesArea.value);
+    if (names.length > 0) return names.map((n, i) => ({ name: n, num: i + 1 }));
+    // 입력 없으면 번호 자동 (기본 20명)
+    return Array.from({ length: 20 }, (_, i) => ({ name: "학생" + (i + 1), num: i + 1 }));
+  }
+
+  // ── Fisher-Yates 셔플 ──────────────────────────────
+  function shuffle(arr) {
+    const a = [...arr];
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  // ── 검증: 인원 수 일치 확인 ─────────────────────────
+  function validatePick() {
+    const pool = buildStudentPool();
+    const totalNeeded = zones.reduce((sum, z) => sum + z.count, 0);
+
+    hideAlert();
+    pickStage.classList.remove("show");
+    resultSection.classList.remove("show");
+
+    if (pool.length === 0) {
+      showAlert("error", "청소 담당 학생이 없습니다. 학생을 입력해 주세요.");
+      return null;
+    }
+    if (totalNeeded === 0) {
+      showAlert("error", "청소 구역 인원이 모두 0입니다. 구역별 인원을 설정해 주세요.");
+      return null;
+    }
+    return { pool, totalNeeded };
+  }
+
+  // ── 추첨 실행 (슬롯 연출) ───────────────────────────
+  function startPick() {
+    const data = validatePick();
+    if (!data) return;
+
+    const { pool } = data;
+    pickBtn.disabled = true;
+    copyBtn.disabled = true;
+
+    // 랜덤 슬롯 연출: 구역을 하나씩 돌면서 이름이 계속 바뀌다가 최종 확정
+    const shuffled = shuffle(pool);
+    pickStage.classList.add("show");
+    pickStage.scrollIntoView({ behavior: "smooth", block: "center" });
+
+    // 최종 매칭은 미리 계산
+    const assignments = matchAssignments(shuffled);
+    let zoneIndex = 0;
+
+    // 각 구역마다 슬롯 지속 시간 (1.2초)
+    const perZoneMs = 1200;
+    const stepMs = 110;
+
+    function animateZone() {
+      if (zoneIndex >= zones.length) {
+        finishPick();
+        return;
+      }
+      const zone = zones[zoneIndex];
+      const members = assignments[zoneIndex] || [];
+
+      slotTitle.innerHTML = `<span class="zone-badge" style="background:${ZONE_COLORS[zoneIndex % ZONE_COLORS.length]}">구역 ${zoneIndex + 1}</span> ${zone.name}`;
+      slotName.innerHTML = `<span class="spinning">${shuffled[Math.floor(Math.random() * shuffled.length)].name}</span>`;
+
+      // 이 구역에서 첫 멤버 이름을 흔든 뒤, 최종 이름으로 확정
+      let elapsed = 0;
+      const zoneTimer = setInterval(() => {
+        elapsed += stepMs;
+        const rand = shuffled[Math.floor(Math.random() * shuffled.length)];
+        if (members.length > 0) {
+          slotName.innerHTML = `<span class="spinning">${rand.name}</span>`;
+        }
+        if (elapsed >= perZoneMs) {
+          clearInterval(zoneTimer);
+          if (members.length > 0) {
+            slotName.innerHTML = `🎉 ${members.map(m => m.name).join(", ")}`;
+            slotName.style.animation = "none";
+          } else {
+            slotName.innerHTML = "— 담당 없음 —";
+          }
+          setTimeout(() => {
+            zoneIndex++;
+            slotName.style.animation = "";
+            animateZone();
+          }, 500);
+        }
+      }, stepMs);
+    }
+
+    animateZone();
+  }
+
+  // ── 매칭 계산: 학생을 구역에 순서대로 배정 ────────────
+  function matchAssignments(pool) {
+    let cursor = 0;
+    const result = zones.map(zone => {
+      const members = pool.slice(cursor, cursor + zone.count);
+      cursor += zone.count;
+      return members;
+    });
+    return result;
+  }
+
+  // ── 추첨 완료 ───────────────────────────────────────
+  function finishPick() {
+    const pool = buildStudentPool();
+    const shuffled = shuffle(pool);
+    const assignments = matchAssignments(shuffled);
+    finalResult = { assignments, pool: shuffled };
+
+    renderResult(assignments, shuffled);
+    pickStage.classList.remove("show");
+    resultSection.classList.add("show");
+    pickBtn.disabled = false;
+    copyBtn.disabled = false;
+    showToast("청소 역할 추첨 완료!");
+    resultSection.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  // ── 결과 렌더링 ─────────────────────────────────────
+  function renderResult(assignments, pool) {
+    const totalNeeded = zones.reduce((s, z) => s + z.count, 0);
+    const unassigned = pool.slice(totalNeeded);
+
+    resultGrid.innerHTML = "";
+    zones.forEach((zone, i) => {
+      const members = assignments[i] || [];
+      const color = ZONE_COLORS[i % ZONE_COLORS.length];
+
+      const card = document.createElement("div");
+      card.className = "zone-card";
+      card.style.setProperty("--zone-color", color);
+      card.style.animationDelay = (i * 0.08) + "s";
+
+      const head = document.createElement("div");
+      head.className = "zone-card-head";
+      head.innerHTML = `
+        <div class="zone-card-title">
+          <span class="zone-badge">구역 ${i + 1}</span>
+          ${zone.name}
+        </div>`;
+
+      const membersBox = document.createElement("div");
+      membersBox.className = "zone-members";
+      if (members.length === 0) {
+        membersBox.innerHTML = `<div style="font-size:0.85rem;color:var(--text-sub);padding:4px 0;">담당 학생 없음</div>`;
+      } else {
+        members.forEach(m => {
+          const chip = document.createElement("div");
+          chip.className = "member-chip";
+          chip.innerHTML = `
+            <span class="m-num">${m.num}</span>
+            <span class="m-name">${m.name}</span>`;
+          membersBox.appendChild(chip);
+        });
+      }
+
+      card.appendChild(head);
+      card.appendChild(membersBox);
+      resultGrid.appendChild(card);
+    });
+
+    // 배정 안 된 학생 표시
+    if (unassigned.length > 0) {
+      stayList.style.display = "block";
+      stayList.innerHTML = `
+        <div class="stay-title">⏳ 배정 대기 (인원이 남은 학생)</div>
+        <div class="stay-items">${unassigned.map(s => `<span class="stay-chip">${s.name}</span>`).join("")}</div>`;
+      stayList.innerHTML += `<p style="margin-top:8px;font-size:0.83rem;color:#92400e;">구역 인원을 늘리거나 학생 수를 조절하면 모두 배정할 수 있어요.</p>`;
+    } else {
+      stayList.style.display = "none";
+      stayList.innerHTML = "";
+    }
+
+    summaryBar.textContent = `총 ${pool.length}명의 학생 · ${zones.length}개 구역 · ${totalNeeded}명 배정 완료`;
+  }
+
+  // ── 결과 복사 ───────────────────────────────────────
+  function copyResult() {
+    if (!finalResult) {
+      showAlert("info", "먼저 역할 추첨을 해주세요.");
+      return;
+    }
+    const lines = [];
+    lines.push("🧹 청소 역할 추첨 결과");
+    lines.push("========================");
+    finalResult.assignments.forEach((members, i) => {
+      const zone = zones[i];
+      const names = members.map(m => m.name).join(", ");
+      lines.push(`${i + 1}. ${zone.name} (${zone.count}명): ${names || "없음"}`);
+    });
+    const unassigned = finalResult.pool.slice(zones.reduce((s, z) => s + z.count, 0));
+    if (unassigned.length > 0) {
+      lines.push(`\n[배정 대기] ${unassigned.map(s => s.name).join(", ")}`);
+    }
+
+    const text = lines.join("\n");
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(() => {
+        showToast("결과가 복사되었습니다!");
+      }).catch(() => fallbackCopy(text));
+    } else {
+      fallbackCopy(text);
+    }
+  }
+
+  function fallbackCopy(text) {
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.style.position = "fixed";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    try {
+      document.execCommand("copy");
+      showToast("결과가 복사되었습니다!");
+    } catch (e) {
+      showAlert("error", "복사에 실패했습니다. 결과를 직접 선택해 복사해 주세요.");
+    }
+    document.body.removeChild(ta);
+  }
+
+  // ── 초기화 ─────────────────────────────────────────
+  function resetAll() {
+    zones = JSON.parse(JSON.stringify(DEFAULT_ZONES));
+    studentNamesArea.value = "";
+    hideAlert();
+    pickStage.classList.remove("show");
+    resultSection.classList.remove("show");
+    resultGrid.innerHTML = "";
+    stayList.style.display = "none";
+    stayList.innerHTML = "";
+    summaryBar.textContent = "";
+    finalResult = null;
+    pickBtn.disabled = false;
+    copyBtn.disabled = false;
+    renderZoneEditor();
+    saveState();
+    showToast("초기화되었습니다.");
+  }
+
+  // ── 이벤트 ─────────────────────────────────────────
+  pickBtn.addEventListener("click", startPick);
+  resetBtn.addEventListener("click", resetAll);
+  copyBtn.addEventListener("click", copyResult);
+  printBtn.addEventListener("click", () => {
+    if (!resultSection.classList.contains("show")) {
+      showAlert("info", "먼저 역할 추첨을 해주세요.");
+      return;
+    }
+    window.print();
+  });
+  studentNamesArea.addEventListener("input", saveState);
+
+  // ── 초기화 ─────────────────────────────────────────
+  loadState();
+</script>
+</body>
+</html>

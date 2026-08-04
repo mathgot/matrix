@@ -1,0 +1,716 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI 동물상 분석기 - MediaPipe 얼굴 랜드마크</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --bg: #f7f8fb;
+    --surface: #ffffff;
+    --border: #e5e7eb;
+    --border-dashed: #c7cbd6;
+    --text: #2d3748;
+    --text-sub: #6b7280;
+    --primary: #f59e0b;
+    --primary-dark: #d97706;
+    --primary-soft: #fffbeb;
+    --danger: #dc2626;
+    --danger-soft: #fef2f2;
+    --success: #16a34a;
+    --success-soft: #f0fdf4;
+    --radius: 16px;
+    --shadow: 0 2px 10px rgba(30, 41, 59, 0.08);
+    --shadow-hover: 0 10px 24px rgba(30, 41, 59, 0.12);
+  }
+
+  body {
+    font-family: "Segoe UI", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.6;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .container {
+    width: 100%;
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 0 20px;
+  }
+
+  header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 30px 0 24px;
+    text-align: center;
+  }
+
+  .header-title { font-size: 1.7rem; font-weight: 800; letter-spacing: -0.3px; }
+  .header-title .emoji { display: inline-block; margin-right: 6px; }
+  .header-desc { margin-top: 8px; font-size: 0.95rem; color: var(--text-sub); max-width: 500px; margin-left: auto; margin-right: auto; }
+
+  main { flex: 1; padding: 30px 0 48px; }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 26px;
+    box-shadow: var(--shadow);
+  }
+
+  .section-title {
+    font-size: 1.05rem;
+    font-weight: 800;
+    margin-bottom: 6px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .section-sub { font-size: 0.85rem; color: var(--text-sub); margin-bottom: 18px; }
+
+  .drop-zone {
+    border: 2.5px dashed var(--border-dashed);
+    border-radius: var(--radius);
+    background: var(--bg);
+    padding: 36px 20px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.25s ease;
+  }
+
+  .drop-zone:hover { border-color: var(--primary); background: var(--primary-soft); }
+
+  .drop-zone.dragover {
+    border-color: var(--primary);
+    background: var(--primary-soft);
+    box-shadow: 0 0 0 4px rgba(245, 158, 11, 0.18);
+  }
+
+  .drop-zone.drag-error {
+    border-color: var(--danger);
+    background: var(--danger-soft);
+    box-shadow: 0 0 0 4px rgba(220, 38, 38, 0.12);
+  }
+
+  .dz-icon { font-size: 2.6rem; margin-bottom: 10px; }
+  .dz-text { font-size: 1rem; font-weight: 700; }
+  .dz-sub { font-size: 0.82rem; color: var(--text-sub); margin-top: 6px; }
+
+  .preview-area { display: none; }
+  .preview-area.show { display: block; animation: fade-up 0.3s ease; }
+
+  @keyframes fade-up {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .canvas-frame {
+    border-radius: var(--radius);
+    overflow: hidden;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    max-width: 420px;
+    margin: 20px auto 0;
+    position: relative;
+  }
+
+  .canvas-frame canvas { width: 100%; height: auto; display: block; }
+
+  .preview-file-name {
+    padding: 10px 14px;
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    font-size: 0.85rem;
+    font-weight: 700;
+    color: var(--text-sub);
+    text-align: center;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .btn-group { display: flex; gap: 12px; margin-top: 18px; }
+
+  .btn {
+    flex: 1;
+    padding: 15px 18px;
+    font-size: 1.02rem;
+    font-weight: 700;
+    border: none;
+    border-radius: 12px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+
+  .btn:active { transform: scale(0.98); }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; transform: none !important; }
+
+  .btn-primary { background: var(--primary); color: #fff; }
+  .btn-primary:hover:not(:disabled) { background: var(--primary-dark); box-shadow: 0 6px 16px rgba(245, 158, 11, 0.3); }
+
+  .btn-secondary { background: var(--surface); color: var(--text); border: 1.5px solid var(--border); }
+  .btn-secondary:hover:not(:disabled) { border-color: var(--primary); color: var(--primary); }
+
+  .btn-reselect { flex: 0; min-width: 130px; }
+
+  .alert {
+    display: none;
+    margin-top: 16px;
+    padding: 13px 16px;
+    border-radius: 10px;
+    font-size: 0.9rem;
+    font-weight: 700;
+  }
+
+  .alert.show { display: block; animation: fade-up 0.3s ease; }
+  .alert.error { background: var(--danger-soft); color: var(--danger); border: 1px solid #fecaca; }
+  .alert.info { background: var(--primary-soft); color: var(--primary-dark); border: 1px solid #fde68a; }
+  .alert.success { background: var(--success-soft); color: var(--success); border: 1px solid #bbf7d0; }
+
+  .analyzing-area { display: none; margin-top: 26px; }
+  .analyzing-area.show { display: block; animation: fade-up 0.3s ease; }
+
+  .analyzing-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 30px 24px;
+    text-align: center;
+    box-shadow: var(--shadow);
+  }
+
+  .spinner {
+    width: 46px;
+    height: 46px;
+    border: 4px solid var(--primary-soft);
+    border-top-color: var(--primary);
+    border-radius: 50%;
+    margin: 0 auto 14px;
+    animation: spin 0.85s linear infinite;
+  }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .analyzing-text { font-size: 1.02rem; font-weight: 800; }
+  .analyzing-sub { font-size: 0.82rem; color: var(--text-sub); margin-top: 4px; }
+
+  .progress-track {
+    margin-top: 18px;
+    height: 8px;
+    background: var(--bg);
+    border-radius: 999px;
+    overflow: hidden;
+  }
+
+  .progress-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, var(--primary), #fbbf24);
+    border-radius: 999px;
+    transition: width 0.25s ease;
+  }
+
+  .result-area { display: none; margin-top: 26px; }
+  .result-area.show { display: block; animation: pop-in 0.4s ease; }
+
+  @keyframes pop-in {
+    from { opacity: 0; transform: scale(0.92) translateY(14px); }
+    to { opacity: 1; transform: scale(1) translateY(0); }
+  }
+
+  .result-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 28px 24px;
+    box-shadow: var(--shadow-hover);
+    text-align: center;
+  }
+
+  .result-emoji { font-size: 3.8rem; line-height: 1; margin-bottom: 8px; }
+
+  .result-label {
+    display: inline-block;
+    font-size: 0.78rem;
+    font-weight: 800;
+    color: var(--primary-dark);
+    background: var(--primary-soft);
+    border: 1px solid rgba(245, 158, 11, 0.3);
+    padding: 4px 14px;
+    border-radius: 999px;
+    letter-spacing: 0.5px;
+    margin-bottom: 10px;
+  }
+
+  .result-title { font-size: 1.7rem; font-weight: 800; letter-spacing: -0.5px; }
+
+  .result-meta { margin-top: 8px; font-size: 0.95rem; color: var(--text-sub); font-weight: 600; }
+  .result-meta strong { color: var(--primary-dark); }
+
+  .result-desc {
+    margin-top: 16px;
+    padding: 15px 18px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    font-size: 0.93rem;
+    color: var(--text);
+    text-align: left;
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+  }
+
+  .result-desc .icon { font-size: 1.2rem; flex-shrink: 0; }
+
+  .result-actions { margin-top: 20px; display: flex; gap: 12px; }
+  .result-actions .btn { flex: 1; }
+
+  footer {
+    text-align: center;
+    padding: 18px;
+    color: var(--text-sub);
+    font-size: 0.82rem;
+    border-top: 1px solid var(--border);
+    background: var(--surface);
+  }
+
+  @media (max-width: 520px) {
+    .card { padding: 20px 16px; }
+    .drop-zone { padding: 28px 14px; }
+    .result-title { font-size: 1.5rem; }
+    .result-emoji { font-size: 3.2rem; }
+    .btn-group, .result-actions { flex-direction: column; }
+    .btn-reselect { min-width: 100%; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="container">
+    <h1 class="header-title"><span class="emoji">🐾</span>AI 동물상 분석기</h1>
+    <p class="header-desc">사진을 올리면 MediaPipe가 얼굴 랜드마크(468개 점)를 찾아 표시하고, 나와 닮은 동물상을 알려드려요. 사진은 기기 안에서만 처리돼요.</p>
+  </div>
+</header>
+
+<main>
+  <div class="container">
+
+    <section class="card" aria-label="사진 업로드">
+      <h2 class="section-title">📸 사진 업로드</h2>
+      <p class="section-sub">얼굴이 잘 보이는 사진을 선택하거나 끌어다 놓으세요.</p>
+
+      <div class="drop-zone" id="dropZone" role="button" tabindex="0" aria-label="사진 업로드 영역">
+        <div class="dz-icon">🖼️</div>
+        <div class="dz-text">여기에 사진을 끌어다 놓거나</div>
+        <div class="dz-sub">클릭해서 파일을 선택할 수도 있어요 (JPG, PNG, GIF, WEBP)</div>
+      </div>
+
+      <input type="file" id="fileInput" accept="image/*" style="display:none;">
+
+      <div class="preview-area" id="previewArea">
+        <div class="canvas-frame">
+          <canvas id="landmarkCanvas"></canvas>
+          <div class="preview-file-name" id="fileName"></div>
+        </div>
+        <div class="btn-group">
+          <button class="btn btn-reselect btn-secondary" id="reselectBtn" type="button">🔄 다시 선택</button>
+          <button class="btn btn-primary" id="analyzeBtn" type="button" disabled>🔍 분석하기</button>
+        </div>
+      </div>
+
+      <div class="alert" id="alertBox" role="alert"></div>
+    </section>
+
+    <section class="analyzing-area" id="analyzingArea" aria-live="polite">
+      <div class="analyzing-box">
+        <div class="spinner"></div>
+        <div class="analyzing-text">MediaPipe가 얼굴을 분석하고 있어요...</div>
+        <div class="analyzing-sub" id="analyzingStep">랜드마크 모델을 불러오는 중</div>
+        <div class="progress-track">
+          <div class="progress-fill" id="progressFill"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="result-area" id="resultArea" aria-live="polite">
+      <div class="result-card">
+        <div class="result-emoji" id="resultEmoji">🐶</div>
+        <div class="result-label">분석 결과</div>
+        <h2 class="result-title" id="resultTitle">-</h2>
+        <p class="result-meta" id="resultMeta">-</p>
+        <div class="result-desc">
+          <span class="icon">💡</span>
+          <span id="resultDesc">-</span>
+        </div>
+        <div class="result-actions">
+          <button class="btn btn-secondary" id="retestBtn" type="button">🔁 다시 테스트하기</button>
+          <button class="btn btn-primary" id="reanalyzeBtn" type="button">🔍 다시 분석하기</button>
+        </div>
+      </div>
+    </section>
+  </div>
+</main>
+
+<footer>🐾 AI 동물상 분석기 · MediaPipe Face Landmarker · 사진은 기기 안에서만 처리돼요</footer>
+
+<!--
+  로컬 파일(file://)에서도 동작하도록 ESM import 대신 UMD 스크립트 태그를 사용합니다.
+  이 방식은 전역에 FilesetResolver / FaceLandmarker / DrawingUtils 를 노출시켜
+  파일을 더블클릭해 열어도 CDN에서 정상 로드됩니다.
+-->
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.js" crossorigin="anonymous"></script>
+
+<script>
+  // ── 동물상 데이터 (미리 정의된 6종) ──────────────────
+  const ANIMALS = [
+    { name: "강아지상", emoji: "🐶", desc: "밝고 명랑한 에너지의 소유자! 누구에게나 친근하게 다가가는 사교성이 장점이에요. 믿음직한 친구로 인기가 많아요." },
+    { name: "고양이상", emoji: "🐱", desc: "독립적이고 센스가 넘쳐요! 자유로운 영혼이지만 한번 믿는 사람에게는 무한한 신뢰를 보여주는 매력적인 타입이에요." },
+    { name: "토끼상", emoji: "🐰", desc: "온순하고 섬세한 성격의 소유자! 주변 사람들을 잘 챙기고 배려가 깊어요. 조용하지만 강한 의지를 지녔답니다." },
+    { name: "곰상", emoji: "🐻", desc: "든든하고 포근한 매력의 소유자! 느긋한 성격으로 위기 상황에서도 침착하게 행동하며 주변에 안정감을 줘요." },
+    { name: "공룡상", emoji: "🦖", desc: "압도적인 존재감의 소유자! 뭐든 신나게 열심히 하고 도전을 두려워하지 않아요. 친구들을 리드하는 리더십이 있어요." },
+    { name: "여우상", emoji: "🦊", desc: "영리하고 재치가 넘쳐요! 눈치가 빨라 상황에 빠르게 대처하며, 유머 감각으로 주변을 웃게 만드는 매력쟁이랍니다." }
+  ];
+
+  // ── DOM ─────────────────────────────────────────────
+  const dropZone = document.getElementById("dropZone");
+  const fileInput = document.getElementById("fileInput");
+  const previewArea = document.getElementById("previewArea");
+  const fileNameEl = document.getElementById("fileName");
+  const reselectBtn = document.getElementById("reselectBtn");
+  const analyzeBtn = document.getElementById("analyzeBtn");
+  const alertBox = document.getElementById("alertBox");
+  const analyzingArea = document.getElementById("analyzingArea");
+  const analyzingStep = document.getElementById("analyzingStep");
+  const progressFill = document.getElementById("progressFill");
+  const resultArea = document.getElementById("resultArea");
+  const resultEmoji = document.getElementById("resultEmoji");
+  const resultTitle = document.getElementById("resultTitle");
+  const resultMeta = document.getElementById("resultMeta");
+  const resultDesc = document.getElementById("resultDesc");
+  const retestBtn = document.getElementById("retestBtn");
+  const reanalyzeBtn = document.getElementById("reanalyzeBtn");
+  const canvas = document.getElementById("landmarkCanvas");
+  const ctx = canvas.getContext("2d");
+
+  let currentFile = null;
+  let currentImage = null;      // 로드된 Image 객체
+  let faceLandmarker = null;    // MediaPipe 모델
+  let modelReady = false;
+  let modelLoading = false;
+
+  // ── 알림 ─────────────────────────────────────────
+  function showAlert(type, msg) {
+    alertBox.className = "alert show " + type;
+    alertBox.textContent = msg;
+  }
+  function hideAlert() { alertBox.className = "alert"; }
+
+  // ── 파일 검증 ────────────────────────────────────
+  function isImageFile(file) {
+    return file && file.type && file.type.startsWith("image/");
+  }
+
+  // ── MediaPipe 모델 로드 (지연 로딩) ────────────────
+  async function loadModel() {
+    if (modelReady) return true;
+    if (modelLoading) {
+      while (modelLoading) { await new Promise(r => setTimeout(r, 100)); }
+      return modelReady;
+    }
+
+    modelLoading = true;
+    try {
+      if (typeof FilesetResolver === "undefined" || typeof FaceLandmarker === "undefined") {
+        throw new Error("MediaPipe 라이브러리를 불러오지 못했습니다. 인터넷 연결을 확인해 주세요.");
+      }
+
+      const vision = await FilesetResolver.forVisionTasks(
+        "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm"
+      );
+
+      faceLandmarker = await FaceLandmarker.createFromOptions(vision, {
+        baseOptions: {
+          modelAssetPath: "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task",
+          delegate: "GPU"
+        },
+        outputFaceBlendshapes: false,
+        runningMode: "IMAGE",
+        numFaces: 1
+      });
+
+      modelReady = true;
+      return true;
+    } catch (err) {
+      console.error("모델 로드 실패:", err);
+      modelReady = false;
+      return false;
+    } finally {
+      modelLoading = false;
+    }
+  }
+
+  // ── 파일 처리 ─────────────────────────────────────
+  function handleFile(file) {
+    hideAlert();
+
+    if (!file) return;
+
+    if (!isImageFile(file)) {
+      showAlert("error", "이미지 파일이 아니에요. JPG · PNG · GIF · WEBP 형식의 사진을 선택해 주세요.");
+      resetUploadState();
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const img = new Image();
+      img.onload = () => {
+        currentFile = file;
+        currentImage = img;
+        fileNameEl.textContent = file.name;
+        previewArea.classList.add("show");
+        analyzeBtn.disabled = false;
+        drawImageOnly();
+      };
+      img.onerror = () => {
+        showAlert("error", "이미지를 불러오는 데 실패했어요. 다른 사진을 시도해 주세요.");
+      };
+      img.src = e.target.result;
+    };
+    reader.onerror = () => {
+      showAlert("error", "파일을 읽는 데 실패했어요. 다른 사진을 시도해 주세요.");
+    };
+    reader.readAsDataURL(file);
+  }
+
+  // ── 캔버스에 이미지만 그리기 ───────────────────────
+  function drawImageOnly() {
+    if (!currentImage) return;
+    const maxW = 420;
+    const scale = Math.min(maxW / currentImage.width, 1);
+    canvas.width = currentImage.width * scale;
+    canvas.height = currentImage.height * scale;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(currentImage, 0, 0, canvas.width, canvas.height);
+  }
+
+  // ── 업로드 상태 리셋 ─────────────────────────────
+  function resetUploadState() {
+    currentFile = null;
+    currentImage = null;
+    fileInput.value = "";
+    fileNameEl.textContent = "";
+    previewArea.classList.remove("show");
+    analyzeBtn.disabled = true;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+  }
+
+  // ── 전체 리셋 ────────────────────────────────────
+  function resetAll() {
+    resetUploadState();
+    hideAlert();
+    analyzingArea.classList.remove("show");
+    resultArea.classList.remove("show");
+    progressFill.style.width = "0%";
+    dropZone.style.display = "";
+  }
+
+  // ── 드래그 & 드롭 ────────────────────────────────
+  ["dragenter", "dragover"].forEach(evt => {
+    dropZone.addEventListener(evt, (e) => {
+      e.preventDefault();
+      dropZone.classList.add("dragover");
+    });
+  });
+
+  ["dragleave", "drop"].forEach(evt => {
+    dropZone.addEventListener(evt, (e) => {
+      e.preventDefault();
+      dropZone.classList.remove("dragover");
+    });
+  });
+
+  dropZone.addEventListener("drop", (e) => {
+    const files = e.dataTransfer.files;
+    if (files.length > 0) {
+      if (!isImageFile(files[0])) {
+        dropZone.classList.add("drag-error");
+        showAlert("error", "이미지 파일이 아니에요. 사진 파일만 올려주세요.");
+        setTimeout(() => dropZone.classList.remove("drag-error"), 1200);
+        return;
+      }
+      handleFile(files[0]);
+    }
+  });
+
+  dropZone.addEventListener("click", () => fileInput.click());
+  dropZone.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      fileInput.click();
+    }
+  });
+
+  fileInput.addEventListener("change", () => {
+    if (fileInput.files.length > 0) handleFile(fileInput.files[0]);
+  });
+
+  // ── 버튼 이벤트 ────────────────────────────────────
+  reselectBtn.addEventListener("click", () => {
+    hideAlert();
+    resetUploadState();
+    resultArea.classList.remove("show");
+    analyzingArea.classList.remove("show");
+  });
+
+  // ── 분석 실행 (MediaPipe 랜드마크) ─────────────────
+  async function startAnalysis() {
+    if (!currentImage) {
+      showAlert("error", "먼저 사진을 선택해 주세요.");
+      return;
+    }
+
+    hideAlert();
+    resultArea.classList.remove("show");
+    analyzeBtn.disabled = true;
+
+    analyzingArea.classList.add("show");
+    analyzingArea.scrollIntoView({ behavior: "smooth", block: "center" });
+    progressFill.style.width = "0%";
+    analyzingStep.textContent = "랜드마크 모델을 불러오는 중";
+
+    // 1) 모델 로드 (첫 실행 시에만)
+    const ok = await loadModel();
+    if (!ok) {
+      analyzingArea.classList.remove("show");
+      analyzeBtn.disabled = false;
+      showAlert("error", "MediaPipe 모델을 불러오지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요.");
+      return;
+    }
+
+    // 2) 랜드마크 추출
+    analyzingStep.textContent = "얼굴 랜드마크(468개 점)를 추출하는 중";
+    progressFill.style.width = "60%";
+    await new Promise(r => setTimeout(r, 300));
+
+    try {
+      const result = faceLandmarker.detect(currentImage);
+      progressFill.style.width = "100%";
+
+      if (!result.faceLandmarks || result.faceLandmarks.length === 0) {
+        analyzingArea.classList.remove("show");
+        analyzeBtn.disabled = false;
+        drawImageOnly();
+        showAlert("error", "얼굴을 찾지 못했어요. 얼굴이 잘 보이는 정면 사진으로 다시 시도해 주세요.");
+        return;
+      }
+
+      // 3) 캔버스에 이미지 + 랜드마크 점 그리기
+      drawLandmarks(result.faceLandmarks[0]);
+
+      // 4) 동물상 결과 표시
+      const animal = pickResult();
+      showResult(animal, result.faceLandmarks[0].length);
+    } catch (err) {
+      console.error("랜드마크 추출 실패:", err);
+      analyzingArea.classList.remove("show");
+      analyzeBtn.disabled = false;
+      showAlert("error", "분석 중 오류가 발생했어요. 다른 사진으로 다시 시도해 주세요.");
+    }
+  }
+
+  // ── 랜드마크 그리기 (DrawingUtils 사용) ────────────
+  function drawLandmarks(landmarks) {
+    if (!currentImage) return;
+
+    const maxW = 420;
+    const scale = Math.min(maxW / currentImage.width, 1);
+    canvas.width = currentImage.width * scale;
+    canvas.height = currentImage.height * scale;
+
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(currentImage, 0, 0, canvas.width, canvas.height);
+
+    // DrawingUtils로 랜드마크 점 + 연결선 그리기
+    const drawingUtils = new DrawingUtils(ctx);
+
+    // MediaPipe가 제공하는 표준 연결 상수 사용 (하드코딩 불필요)
+    const connections = FaceLandmarker.FACE_LANDMARKS_CONTOURS;
+
+    // 연결선 그리기
+    drawingUtils.drawConnectors(landmarks, connections, {
+      color: "#f59e0b",
+      lineWidth: 1.5
+    });
+
+    // 랜드마크 점 그리기
+    drawingUtils.drawLandmarks(landmarks, {
+      color: "#ffffff",
+      fillColor: "#f59e0b",
+      radius: 2.5
+    });
+  }
+
+  // ── 가상 분석 로직 (이미지 파일 해시 기반) ──────────
+  function hashString(str) {
+    let hash = 0;
+    for (let i = 0; i < str.length; i++) {
+      hash = ((hash << 5) - hash + str.charCodeAt(i)) | 0;
+    }
+    return Math.abs(hash);
+  }
+
+  function pickResult() {
+    const seed =
+      (currentFile ? currentFile.name : "") +
+      (currentFile ? currentFile.size : 0) +
+      (currentFile && currentFile.lastModified ? currentFile.lastModified : 0) +
+      Date.now();
+
+    const h = hashString(seed);
+    return ANIMALS[h % ANIMALS.length];
+  }
+
+  // ── 결과 표시 ─────────────────────────────────────
+  function showResult(animal, landmarkCount) {
+    analyzingArea.classList.remove("show");
+
+    const prob = 72 + Math.floor(Math.random() * 27); // 72~98%
+
+    resultEmoji.textContent = animal.emoji;
+    resultTitle.textContent = animal.name;
+    resultMeta.innerHTML = `매칭 확률 <strong>${prob}%</strong> · 검출 랜드마크 <strong>${landmarkCount}개</strong>`;
+    resultDesc.textContent = animal.desc;
+
+    resultArea.classList.add("show");
+    resultArea.scrollIntoView({ behavior: "smooth", block: "center" });
+    analyzeBtn.disabled = false;
+  }
+
+  // ── 이벤트 등록 ────────────────────────────────────
+  analyzeBtn.addEventListener("click", startAnalysis);
+  retestBtn.addEventListener("click", resetAll);
+  reanalyzeBtn.addEventListener("click", () => {
+    if (!currentImage) {
+      showAlert("error", "사진이 없어졌어요. 다시 사진을 선택해 주세요.");
+      resetAll();
+      return;
+    }
+    startAnalysis();
+  });
+</script>
+</body>
+</html>

@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>핵심 주제 탐험 - 수업용 카드 탐색기</title>
+<style>
+  /* ── 기본 리셋 및 변수 ─────────────────────────────── */
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --bg: #f6f8fb;
+    --surface: #ffffff;
+    --border: #dfe4ea;
+    --text: #2d3748;
+    --text-sub: #64748b;
+    --primary: #2563eb;
+    --primary-hover: #1d4ed8;
+    --primary-soft: #eff6ff;
+    --radius: 14px;
+    --shadow: 0 2px 8px rgba(30, 41, 59, 0.08);
+    --shadow-hover: 0 10px 24px rgba(30, 41, 59, 0.14);
+  }
+
+  body {
+    font-family: "Segoe UI", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.6;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .container {
+    width: 100%;
+    max-width: 1080px;
+    margin: 0 auto;
+    padding: 0 20px;
+  }
+
+  /* ── 상단 헤더 ─────────────────────────────────────── */
+  header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 28px 0 24px;
+  }
+
+  .header-title { font-size: 1.7rem; font-weight: 800; letter-spacing: -0.3px; }
+
+  .header-desc {
+    margin-top: 8px;
+    font-size: 1rem;
+    color: var(--text-sub);
+    max-width: 580px;
+  }
+
+  /* 다른 도구로 이동 링크 */
+  .header-links {
+    margin-top: 18px;
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .nav-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 20px;
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: var(--primary);
+    background: var(--primary-soft);
+    border: 1.5px solid var(--primary);
+    border-radius: 10px;
+    text-decoration: none;
+    transition: all 0.2s;
+  }
+
+  .nav-link:hover { background: #dbeafe; box-shadow: 0 4px 10px rgba(37,99,235,0.2); }
+  .nav-link:active { transform: scale(0.98); }
+  .nav-link.alt { color: #059669; border-color: #059669; background: #ecfdf5; }
+  .nav-link.alt:hover { background: #d1fae5; }
+
+  /* ── 카드 그리드 ───────────────────────────────────── */
+  main { flex: 1; padding: 40px 0 48px; }
+
+  .card-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 24px;
+  }
+
+  /* ── 개별 카드 ─────────────────────────────────────── */
+  .topic-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    box-shadow: var(--shadow);
+    transition: transform 0.25s ease, box-shadow 0.25s ease, border-color 0.25s ease;
+  }
+
+  .topic-card:hover,
+  .topic-card:focus-within {
+    transform: translateY(-4px);
+    box-shadow: var(--shadow-hover);
+    border-color: var(--primary);
+  }
+
+  .card-illustration {
+    height: 180px;
+    background: var(--primary-soft);
+    display: grid;
+    place-items: center;
+    padding: 20px;
+  }
+
+  .card-illustration svg { width: 120px; height: 120px; display: block; }
+
+  .card-body {
+    padding: 22px 22px 26px;
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+  }
+
+  .card-label {
+    display: inline-block;
+    width: fit-content;
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: var(--primary);
+    background: var(--primary-soft);
+    border: 1px solid rgba(37, 99, 235, 0.25);
+    padding: 3px 10px;
+    border-radius: 999px;
+    margin-bottom: 10px;
+  }
+
+  .card-title { font-size: 1.3rem; font-weight: 800; margin-bottom: 8px; }
+
+  .card-desc {
+    font-size: 0.95rem;
+    color: var(--text-sub);
+    flex: 1;
+    margin-bottom: 18px;
+  }
+
+  .card-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    padding: 14px 0;
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: #fff;
+    background: var(--primary);
+    border: none;
+    border-radius: 10px;
+    cursor: pointer;
+    transition: background 0.2s ease, transform 0.15s ease;
+  }
+
+  .card-btn:hover { background: var(--primary-hover); }
+  .card-btn:active { transform: scale(0.98); }
+  .card-btn:focus-visible { outline: 3px solid rgba(37, 99, 235, 0.4); outline-offset: 2px; }
+
+  .card-arrow { font-size: 1.1rem; line-height: 1; transition: transform 0.2s ease; }
+  .card-btn:hover .card-arrow { transform: translateX(4px); }
+
+  /* ── 모달 ──────────────────────────────────────────── */
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.55);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    z-index: 1000;
+  }
+
+  .modal-overlay.open { display: flex; }
+
+  .modal {
+    background: var(--surface);
+    border-radius: 18px;
+    width: 100%;
+    max-width: 600px;
+    max-height: 90vh;
+    overflow-y: auto;
+    box-shadow: 0 20px 50px rgba(15, 23, 42, 0.3);
+    animation: modal-in 0.3s ease;
+  }
+
+  @keyframes modal-in {
+    from { opacity: 0; transform: translateY(16px) scale(0.97); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+
+  .modal-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 26px 28px 0;
+  }
+
+  .modal-title { font-size: 1.5rem; font-weight: 800; margin-top: 4px; }
+
+  .modal-close {
+    flex-shrink: 0;
+    width: 42px;
+    height: 42px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--surface);
+    color: var(--text-sub);
+    font-size: 1.15rem;
+    cursor: pointer;
+    display: grid;
+    place-items: center;
+    transition: background 0.2s, color 0.2s, border-color 0.2s;
+  }
+
+  .modal-close:hover { background: var(--bg); color: var(--text); border-color: #cbd5e1; }
+  .modal-close:focus-visible { outline: 3px solid rgba(37, 99, 235, 0.4); }
+
+  .modal-content { padding: 6px 28px 28px; }
+
+  .modal-desc { font-size: 1rem; color: var(--text); margin: 14px 0 20px; }
+
+  .lesson-section {
+    margin-bottom: 20px;
+    padding: 18px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+  }
+
+  .section-title {
+    font-size: 0.85rem;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    color: var(--primary);
+    margin-bottom: 8px;
+  }
+
+  .lesson-section ul { padding-left: 20px; }
+  .lesson-section li { font-size: 0.95rem; margin-bottom: 4px; }
+  .lesson-section p { font-size: 0.95rem; }
+
+  .learn-points {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    list-style: none;
+    padding: 0;
+  }
+
+  .learn-points li { font-size: 0.95rem; display: flex; gap: 10px; align-items: flex-start; }
+
+  .point-mark {
+    flex-shrink: 0;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: var(--primary);
+    color: #fff;
+    font-size: 0.85rem;
+    font-weight: 800;
+    display: grid;
+    place-items: center;
+    margin-top: 1px;
+  }
+
+  /* 모달 내 주제 전환 탭 */
+  .modal-switcher {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-top: 24px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+  }
+
+  .switch-btn {
+    flex: 1;
+    min-width: 120px;
+    padding: 12px 10px;
+    font-size: 0.95rem;
+    font-weight: 700;
+    color: var(--text);
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+  }
+
+  .switch-btn:hover { border-color: var(--primary); color: var(--primary); }
+  .switch-btn.current { background: var(--primary); border-color: var(--primary); color: #fff; }
+
+  .modal-note {
+    margin-top: 16px;
+    font-size: 0.85rem;
+    color: var(--text-sub);
+  }
+
+  footer {
+    text-align: center;
+    padding: 20px;
+    color: var(--text-sub);
+    font-size: 0.85rem;
+    border-top: 1px solid var(--border);
+    background: var(--surface);
+  }
+
+  /* ── 반응형: 모바일 1열 ─────────────────────────────── */
+  @media (max-width: 768px) {
+    .card-grid { grid-template-columns: 1fr; gap: 18px; }
+    main { padding: 28px 0 36px; }
+    header { padding: 22px 0 20px; }
+    .header-title { font-size: 1.45rem; }
+    .card-illustration { height: 150px; }
+  }
+
+  @media (max-width: 480px) {
+    .modal-header, .modal-content { padding-left: 20px; padding-right: 20px; }
+    .switch-btn { min-width: 100%; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ── 상단: 수업 타이틀 + 안내 ────────────────────── -->
+<header>
+  <div class="container">
+    <h1 class="header-title">핵심 주제 탐험</h1>
+    <p class="header-desc">아래 3가지 주제 중 하나를 선택해 보세요. 각 주제의 학습 목표와 핵심 내용을 자세히 살펴볼 수 있습니다.</p>
+    <div class="header-links">
+      <a class="nav-link" href="seat-assignment-tool.html">🪑 자리 배치 도우미</a>
+      <a class="nav-link alt" href="cleaning-duty-picker.html">🧹 청소 역할 추첨기</a>
+      <a class="nav-link" href="animal-face-analyzer.html">🐾 AI 동물상 분석기</a>
+    </div>
+  </div>
+</header>
+
+<!-- ── 메인: 카드 3개 ──────────────────────────────── -->
+<main>
+  <div class="container card-grid" id="cardGrid"></div>
+</main>
+
+<footer>교실용 학습 탐색 도구 · 카드를 눌러 주제별 상세 내용을 확인하세요</footer>
+
+<!-- ── 상세 모달 ───────────────────────────────────── -->
+<div class="modal-overlay" id="modalOverlay" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+  <div class="modal">
+    <div class="modal-header">
+      <div>
+        <span class="card-label" id="modalLabel"></span>
+        <h2 class="modal-title" id="modalTitle"></h2>
+      </div>
+      <button class="modal-close" id="modalClose" aria-label="모달 닫기">✕</button>
+    </div>
+    <div class="modal-content">
+      <p class="modal-desc" id="modalDesc"></p>
+      <div class="lesson-section">
+        <div class="section-title">학습 목표</div>
+        <p id="modalGoal"></p>
+      </div>
+      <div class="lesson-section">
+        <div class="section-title">핵심 학습 내용</div>
+        <ul class="learn-points" id="modalPoints"></ul>
+      </div>
+      <div class="lesson-section">
+        <div class="section-title">이런 활동을 해 볼까요?</div>
+        <p id="modalActivity"></p>
+      </div>
+      <div class="modal-switcher" id="modalSwitcher"></div>
+      <p class="modal-note">다른 주제 버튼을 누르면 바로 이동합니다. 닫기(✕), 바깥 영역 클릭, ESC 키로 이 창을 닫을 수 있어요.</p>
+    </div>
+  </div>
+</div>
+
+<script>
+  // ── 주제 데이터 (SVG 일러스트 + 학습 내용) ─────────────
+  const TOPICS = [
+    {
+      id: "nature",
+      label: "과학",
+      title: "자연의 탐구",
+      desc: "동식물과 자연 현상을 관찰하고, 궁금증을 해결하는 방법을 배워요.",
+      goal: "자연 속 문제를 발견하고 관찰·실험을 통해 스스로 답을 찾아내는 탐구 능력을 기른다.",
+      points: [
+        "주변의 동식물과 계절의 변화를 관찰할 수 있다",
+        "관찰한 내용을 그림과 글로 정리·발표할 수 있다",
+        "간단한 실험을 설계하고 결과를 비교할 수 있다",
+        "자연을 보호하는 태도를 기른다"
+      ],
+      activity: "우리 주변의 나뭇잎을 1주일 동안 관찰하고, 변화한 점을 기록하는 '자연 관찰 일지'를 만들어 보세요.",
+      svg: `<svg viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <rect x="10" y="10" width="44" height="44" rx="22" stroke="#2563eb" stroke-width="5"/>
+        <path d="M28 38l14-14" stroke="#2563eb" stroke-width="5" stroke-linecap="round"/>
+        <path d="M58 88c0-18 14-32 34-32 0 18-14 32-34 32z" fill="#3b82f6"/>
+        <path d="M58 88c10-6 20-12 28-22" stroke="#60a5fa" stroke-width="3" stroke-linecap="round" fill="none"/>
+        <circle cx="95" cy="26" r="6" fill="#f59e0b"/>
+        <circle cx="101" cy="38" r="4" fill="#34d399"/>
+      </svg>`
+    },
+    {
+      id: "math",
+      label: "수학",
+      title: "수학의 세계",
+      desc: "도형의 성질과 규칙을 발견하며 논리적으로 생각하는 힘을 키워요.",
+      goal: "도형과 수의 규칙을 이해하고, 생활 속 문제를 논리적으로 해결하는 능력을 기른다.",
+      points: [
+        "삼각형, 사각형, 원의 성질을 설명할 수 있다",
+        "수와 도형에서 규칙을 찾아 다음을 예상할 수 있다",
+        "생활 속에서 도형과 수의 규칙을 발견할 수 있다",
+        "문제 해결 과정을 친구에게 논리적으로 설명할 수 있다"
+      ],
+      activity: "교실 안에서 '원 모양'인 물건을 5개 찾고, 왜 원 모양이 좋은지 이유를 조사해 발표해 보세요.",
+      svg: `<svg viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <rect x="16" y="52" width="44" height="44" rx="4" fill="#3b82f6"/>
+        <path d="M84 96L104 56 64 56z" fill="#f59e0b"/>
+        <circle cx="56" cy="28" r="18" fill="none" stroke="#2563eb" stroke-width="5"/>
+        <path d="M86 22l8 8-8 8-8-8z" fill="#0ea5e9"/>
+        <path d="M32 24h24M44 12v24" stroke="#2563eb" stroke-width="3" stroke-linecap="round" opacity="0.5"/>
+      </svg>`
+    },
+    {
+      id: "history",
+      label: "역사",
+      title: "역사의 흐름",
+      desc: "과거 사람들의 생활과 문화를 통해 오늘날 우리 모습을 이해해요.",
+      goal: "시대별 생활 모습을 비교하고, 역사 속 사건이 오늘날에 주는 의미를 생각할 수 있다.",
+      points: [
+        "시대별 사람들의 생활 모습을 비교할 수 있다",
+        "우리 지역의 문화유산을 조사·소개할 수 있다",
+        "역사적 사건의 원인과 결과를 연결 지을 수 있다",
+        "역사를 보존하는 태도의 중요성을 안다"
+      ],
+      activity: "우리 동네에 남아 있는 오래된 건물이나 유물을 찾아 사진과 함께 소개하는 '우리 동네 역사 지도'를 만들어 보세요.",
+      svg: `<svg viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <path d="M30 96h60" stroke="#2563eb" stroke-width="6" stroke-linecap="round"/>
+        <rect x="20" y="54" width="80" height="20" rx="3" fill="#3b82f6"/>
+        <path d="M38 54V40a8 8 0 014-7l18-9 18 9a8 8 0 014 7v14" fill="#93c5fd"/>
+        <rect x="46" y="62" width="10" height="12" fill="#f59e0b"/>
+        <rect x="64" y="62" width="10" height="12" fill="#f59e0b"/>
+        <circle cx="88" cy="32" r="5" fill="#f59e0b"/>
+        <path d="M88 20v4M76 32h4M96 32h4" stroke="#f59e0b" stroke-width="3" stroke-linecap="round"/>
+      </svg>`
+    }
+  ];
+
+  // ── DOM 참조 ─────────────────────────────────────────
+  const grid = document.getElementById("cardGrid");
+  const overlay = document.getElementById("modalOverlay");
+  const modalLabel = document.getElementById("modalLabel");
+  const modalTitle = document.getElementById("modalTitle");
+  const modalDesc = document.getElementById("modalDesc");
+  const modalGoal = document.getElementById("modalGoal");
+  const modalPoints = document.getElementById("modalPoints");
+  const modalActivity = document.getElementById("modalActivity");
+  const modalSwitcher = document.getElementById("modalSwitcher");
+  const modalClose = document.getElementById("modalClose");
+
+  let currentIndex = 0;
+
+  // ── 카드 목록 렌더링 ─────────────────────────────────
+  function renderCards() {
+    grid.innerHTML = "";
+    TOPICS.forEach((topic, i) => {
+      const card = document.createElement("article");
+      card.className = "topic-card";
+
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "card-btn";
+      btn.innerHTML = `살펴보기 <span class="card-arrow">→</span>`;
+      btn.setAttribute("aria-label", topic.title + " 상세 내용 보기");
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        openModal(i);
+      });
+
+      // 그림 영역
+      const illus = document.createElement("div");
+      illus.className = "card-illustration";
+      illus.innerHTML = topic.svg;
+
+      // 본문 영역
+      const body = document.createElement("div");
+      body.className = "card-body";
+      body.innerHTML = `
+        <span class="card-label">${topic.label}</span>
+        <h2 class="card-title">${topic.title}</h2>
+        <p class="card-desc">${topic.desc}</p>`;
+      body.appendChild(btn);
+
+      card.appendChild(illus);
+      card.appendChild(body);
+
+      // 카드 전체 클릭 시 모달 열기 (버튼은 위에서 분리 처리)
+      card.addEventListener("click", () => openModal(i));
+      card.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          openModal(i);
+        }
+      });
+      card.tabIndex = 0;
+      card.setAttribute("role", "button");
+      card.setAttribute("aria-label", topic.title + " 살펴보기");
+
+      grid.appendChild(card);
+    });
+  }
+
+  // ── 모달 열기 ─────────────────────────────────────────
+  function openModal(index) {
+    currentIndex = index;
+    const topic = TOPICS[index];
+
+    modalLabel.textContent = topic.label;
+    modalTitle.textContent = topic.title;
+    modalDesc.textContent = topic.desc;
+    modalGoal.textContent = topic.goal;
+
+    // 핵심 학습 내용 (번호 마커)
+    modalPoints.innerHTML = "";
+    topic.points.forEach((p, i) => {
+      const li = document.createElement("li");
+      const mark = document.createElement("span");
+      mark.className = "point-mark";
+      mark.textContent = i + 1;
+      li.appendChild(mark);
+      li.appendChild(document.createTextNode(p));
+      modalPoints.appendChild(li);
+    });
+
+    modalActivity.textContent = topic.activity;
+
+    // 다른 주제 전환 버튼
+    modalSwitcher.innerHTML = "";
+    TOPICS.forEach((t, i) => {
+      const sw = document.createElement("button");
+      sw.type = "button";
+      sw.className = "switch-btn" + (i === index ? " current" : "");
+      sw.textContent = t.title;
+      sw.addEventListener("click", () => openModal(i));
+      modalSwitcher.appendChild(sw);
+    });
+
+    overlay.classList.add("open");
+    document.body.style.overflow = "hidden";
+    modalClose.focus();
+  }
+
+  // ── 모달 닫기 ─────────────────────────────────────────
+  function closeModal() {
+    overlay.classList.remove("open");
+    document.body.style.overflow = "";
+  }
+
+  modalClose.addEventListener("click", closeModal);
+
+  overlay.addEventListener("click", (e) => {
+    if (e.target === overlay) closeModal();
+  });
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && overlay.classList.contains("open")) closeModal();
+  });
+
+  // ── 초기화 ─────────────────────────────────────────
+  renderCards();
+</script>
+</body>
+</html>
